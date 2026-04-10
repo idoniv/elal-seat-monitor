@@ -1,4 +1,6 @@
-const { chromium } = require('playwright');
+const { chromium } = require('playwright-extra');
+const StealthPlugin = require('puppeteer-extra-plugin-stealth');
+chromium.use(StealthPlugin());
 
 // ── Config ──────────────────────────────────────────────────────────────────
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -92,30 +94,39 @@ async function scrapeElAl() {
 
   const browser = await chromium.launch({
     headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-blink-features=AutomationControlled',
+    ],
   });
 
   let allFlights = [];
 
   try {
-    const page = await browser.newPage();
-
-    // Set Hebrew user agent / language to match the site
-    await page.setExtraHTTPHeaders({ 'Accept-Language': 'he-IL,he;q=0.9' });
+    const context = await browser.newContext({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      viewport: { width: 1280, height: 800 },
+      locale: 'he-IL',
+      extraHTTPHeaders: {
+        'Accept-Language': 'he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7',
+      },
+    });
+    const page = await context.newPage();
 
     console.log('[SCRAPER] Loading El Al seat availability page...');
     await page.goto('https://www.elal.com/heb/seat-availability', {
-      waitUntil: 'networkidle',
-      timeout: 60000,
+      waitUntil: 'load',
+      timeout: 90000,
     });
+
+    // Extra wait for dynamic content to render
+    await page.waitForTimeout(5000);
 
     // Wait for the flight table to appear
     await page.waitForSelector('table, .flight-row, [class*="flight"], [class*="seat"]', {
       timeout: 30000,
     }).catch(() => console.log('[SCRAPER] Timeout waiting for flight elements'));
-
-    // Extra wait for dynamic content
-    await page.waitForTimeout(3000);
 
     // Dump page content for debugging (first run)
     const pageTitle = await page.title();

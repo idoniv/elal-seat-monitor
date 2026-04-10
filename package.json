@@ -8,7 +8,9 @@
     "test": "TELEGRAM_BOT_TOKEN=test TELEGRAM_CHAT_ID=test node scraper.js"
   },
   "dependencies": {
-    "playwright": "^1.44.0"
+    "playwright": "^1.44.0",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
   },
   "engines": {
     "node": ">=18"
