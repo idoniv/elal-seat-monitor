@@ -1,0 +1,56 @@
+name: El Al Seat Monitor
+
+on:
+  schedule:
+    # כל 10 דקות (GitHub Actions מינימום 5 דקות)
+    - cron: '*/10 * * * *'
+  workflow_dispatch:  # הפעלה ידנית לבדיקה
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      # Restore state from cache to avoid duplicate alerts
+      - name: Restore state cache
+        uses: actions/cache@v4
+        with:
+          path: last_seen.json
+          key: elal-state-${{ github.run_number }}
+          restore-keys: |
+            elal-state-
+
+      - name: Run scraper
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DAYS_AHEAD: '14'
+        run: node scraper.js
+
+      # Upload debug files if scraper found nothing (helps diagnose)
+      - name: Upload debug artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-${{ github.run_number }}
+          path: |
+            debug_screenshot.png
+            debug_page.html
+          if-no-files-found: ignore
+          retention-days: 3

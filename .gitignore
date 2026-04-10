@@ -1,0 +1,5 @@
+node_modules/
+last_seen.json
+debug_screenshot.png
+debug_page.html
+.env

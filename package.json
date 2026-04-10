@@ -1,0 +1,16 @@
+{
+  "name": "elal-seat-monitor",
+  "version": "1.0.0",
+  "description": "Monitors El Al seat availability and sends Telegram alerts",
+  "main": "scraper.js",
+  "scripts": {
+    "start": "node scraper.js",
+    "test": "TELEGRAM_BOT_TOKEN=test TELEGRAM_CHAT_ID=test node scraper.js"
+  },
+  "dependencies": {
+    "playwright": "^1.44.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
